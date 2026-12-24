@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getContext, supabaseServer } from '@/lib/supabase/server';
 import AccessRequest from '@/components/AccessRequest';
 import type { Attempt } from '@/lib/types';
+import type { MockMyResult } from '@/lib/mock';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,12 @@ export default async function Home() {
     );
   }
 
-  const [{ data: me }, { data: attempts }] = await Promise.all([
+  const [{ data: me }, { data: attempts }, { data: mockRes }] = await Promise.all([
     sb.from('cfps_allowed_emails').select('full_name').eq('email', ctx.email).maybeSingle(),
     sb.from('cfps_attempts').select('*').not('submitted_at', 'is', null).order('started_at', { ascending: false }).limit(5),
+    sb.rpc('cfps_mock_my_result'),
   ]);
+  const mock = (mockRes ?? null) as MockMyResult | null;
   const list = (attempts ?? []) as Attempt[];
   const exams = list.filter((a) => a.mode === 'exam');
   const last = exams[0];
@@ -54,10 +57,17 @@ export default async function Home() {
             <p className="sub" style={{ margin: 0 }}>Step-by-step walkthrough of the NFPA CFPS application, and the one mistake to avoid.</p>
           </div>
         </div>
-        <Link className="card tile" href="/mock" style={{ gridColumn: '1 / -1', borderLeft: '4px solid #F8984D' }}>
-          <div className="ico">🏁</div><h3>Readiness mock exam</h3>
-          <p className="sub">100 questions · 3 hours · one attempt. Opens on 15 December 2026. Read the instructions before the day.</p>
-        </Link>
+        {mock ? (
+          <Link className="card tile" href={`/mock/review/${mock.sitting_id}`} style={{ gridColumn: '1 / -1', borderLeft: `4px solid ${(mock.pct ?? 0) >= 70 ? '#2E9E5B' : '#F8984D'}` }}>
+            <div className="ico">🏁</div><h3>Your mock exam result: {mock.pct}% · {mock.score} / {mock.question_count}</h3>
+            <p className="sub">{(mock.pct ?? 0) >= 70 ? 'Above' : 'Below'} the 70% pass mark. Open to review every mock question with the correct answer, explanation and FPH page →</p>
+          </Link>
+        ) : (
+          <Link className="card tile" href="/mock" style={{ gridColumn: '1 / -1', borderLeft: '4px solid #F8984D' }}>
+            <div className="ico">🏁</div><h3>Readiness mock exam</h3>
+            <p className="sub">100 questions · 3 hours · one attempt.</p>
+          </Link>
+        )}
         <Link className="card tile" href="/study-plan"><div className="ico">🗺️</div><h3>Study plan</h3><p className="sub">Blueprint domains, chapters and priorities. Tick off chapters as you finish them.</p></Link>
         <Link className="card tile" href="/practice"><div className="ico">📝</div><h3>Practice</h3><p className="sub">Exam simulation (30–100 Qs), by domain, or by chapter.</p></Link>
         <Link className="card tile" href="/study"><div className="ico">📖</div><h3>Study questions</h3><p className="sub">Browse questions with model answers and explanations.</p></Link>

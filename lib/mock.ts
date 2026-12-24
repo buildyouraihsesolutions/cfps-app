@@ -46,3 +46,9 @@ export function countdown(sec: number) {
   if (d) return `${d} day${d > 1 ? 's' : ''} ${h} h ${m} min`;
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
+
+export type MockMyResult = {
+  sitting_id: string; exam_id: number; title: string; submitted_at: string;
+  score: number; question_count: number; pct: number | null;
+  domains: Record<string, { correct: number; total: number }> | null;
+};

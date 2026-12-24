@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { EXAM_TZ_LABEL, countdown, fmtDateTime, fmtDuration, fmtTime, type MockStatus } from '@/lib/mock';
+import { EXAM_TZ_LABEL, countdown, fmtDateTime, fmtDuration, fmtTime, type MockMyResult, type MockStatus } from '@/lib/mock';
 
 const ERRORS: Record<string, string> = {
   NOT_OPEN_YET: 'The exam is not open yet.',
@@ -10,7 +10,7 @@ const ERRORS: Record<string, string> = {
   ALREADY_TAKEN: 'You have already taken this exam. It can only be taken once.',
 };
 
-export default function MockLobby({ status, justSubmitted }: { status: MockStatus; justSubmitted: boolean }) {
+export default function MockLobby({ status, justSubmitted, result }: { status: MockStatus; justSubmitted: boolean; result: MockMyResult | null }) {
   const router = useRouter();
   const { exam, sitting } = status;
   const skew = useRef(new Date(status.server_now).getTime() - Date.now());
@@ -61,7 +61,7 @@ export default function MockLobby({ status, justSubmitted }: { status: MockStatu
         <li><strong>One attempt only.</strong> Once you press Start, the exam counts as taken and cannot be restarted.</li>
         <li>Every participant gets a <strong>different set of questions in a different order</strong>. This is an individual assessment: do not work with colleagues.</li>
         <li>As in the real CFPS exam, you may use your <strong>Fire Protection Handbook (FPH)</strong>. No other help is allowed: no colleagues, no phone calls or chat, no AI tools.</li>
-        <li><strong>No score or feedback is shown</strong>, during or after the exam. Results go to the course instructor and your company.</li>
+        <li><strong>No score or feedback is shown during the exam.</strong> Your result and a full question review appear on the platform once the instructor releases them.</li>
       </ul>
 
       <h4 style={{ marginBottom: 6 }}>Before you start</h4>
@@ -101,8 +101,13 @@ export default function MockLobby({ status, justSubmitted }: { status: MockStatu
           <h3 style={{ marginTop: 0 }}>✅ {justSubmitted ? 'Your exam has been submitted' : 'You have completed this exam'}</h3>
           <p className="sub" style={{ margin: 0 }}>
             Submitted on {fmtDateTime(sitting!.submitted_at ?? sitting!.deadline)} ({EXAM_TZ_LABEL}).
-            Thank you. Results are not shown on the platform; the course instructor will share them with your company.
+            {result && result.sitting_id === sitting!.id
+              ? <> Your score: <strong>{result.pct}% ({result.score} / {result.question_count})</strong>.</>
+              : ' Thank you. Results will be shown here once the instructor releases them.'}
           </p>
+          {result && result.sitting_id === sitting!.id && (
+            <button className="btn" style={{ marginTop: 12 }} onClick={() => router.push(`/mock/review/${result.sitting_id}`)}>Review the exam questions →</button>
+          )}
         </div>
       )}
 
