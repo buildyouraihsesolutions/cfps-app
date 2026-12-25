@@ -6,7 +6,8 @@ import type { Attempt } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 const label = (a: Attempt) => {
-  const f = a.filter as { domain?: string; section?: number; chapter?: number };
+  const f = a.filter as { domain?: string; section?: number; chapter?: number; title?: string };
+  if (f.title) return `${f.title} · ${a.question_count} Qs`;
   if (a.mode === 'exam') return `Exam simulation · ${a.question_count} Qs`;
   if (a.mode === 'domain') return `Domain ${f.domain} · ${a.question_count} Qs`;
   return `Section ${f.section}${f.chapter ? `.${f.chapter}` : ''} · ${a.question_count} Qs`;
